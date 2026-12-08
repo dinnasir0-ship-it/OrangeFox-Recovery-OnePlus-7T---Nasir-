@@ -1,0 +1,8 @@
+# OnePlus 7T (hotdogb) recovery properties
+ro.display.series=OnePlus 7T
+ro.product.board=msmnile
+ro.board.platform=msmnile
+vendor.gatekeeper.disable_spu=true
+ro.adb.secure=0
+ro.boot.dynamic_partitions=true
+ro.build.ab_update=true
