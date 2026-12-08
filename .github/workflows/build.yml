@@ -40,7 +40,7 @@ jobs:
           sudo apt-get clean
           df -h
 
-      -      - name: Install Build Dependencies
+      - name: Install Build Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -69,7 +69,6 @@ jobs:
           git clone https://gitlab.com/OrangeFox/sync.git ~/orangefox_sync
           cd ~/orangefox_sync
           ./orangefox_sync.sh --branch "${{ github.event.inputs.fox_branch || '12.1' }}" --path ~/fox_build
-          # Remove .repo to free disk space for compilation
           rm -rf ~/fox_build/.repo
           df -h
 
