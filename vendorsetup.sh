@@ -6,7 +6,7 @@
 
 export OF_MAINTAINER="Nasir"
 export FOX_BUILD_DEVICE="hotdogb"
-export FOX_VERSION="R11.1_1"
+export FOX_MAINTAINER_PATCH_VERSION="1"
 export FOX_BUILD_TYPE="Unofficial"
 export OF_TARGET_DEVICES="hotdogb,OnePlus7T,hotdog,OnePlus7TPro,hotdogg,OnePlus7TProNR"
 export TARGET_DEVICE_ALT="hotdogb,OnePlus7T,hotdog,OnePlus7TPro,hotdogg,OnePlus7TProNR"
