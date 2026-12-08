@@ -113,7 +113,7 @@ TARGET_USE_CUSTOM_LUN_FILE_PATH := /config/usb_gadget/g1/functions/mass_storage.
 # OrangeFox Branding & Config (Maintainer: Nasir)
 OF_MAINTAINER := Nasir
 FOX_BUILD_DEVICE := hotdogb
-FOX_VERSION := R11.1_1
+FOX_MAINTAINER_PATCH_VERSION := 1
 FOX_BUILD_TYPE := Unofficial
 OF_TARGET_DEVICES := hotdogb,OnePlus7T,hotdog,OnePlus7TPro,hotdogg,OnePlus7TProNR
 TARGET_DEVICE_ALT := hotdogb,OnePlus7T,hotdog,OnePlus7TPro,hotdogg,OnePlus7TProNR
