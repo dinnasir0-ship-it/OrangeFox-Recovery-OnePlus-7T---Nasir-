@@ -1,0 +1,118 @@
+name: Build OrangeFox Recovery (OnePlus 7T - Nasir)
+
+on:
+  workflow_dispatch:
+    inputs:
+      fox_branch:
+        description: 'OrangeFox manifest branch'
+        required: true
+        default: '12.1'
+      build_target:
+        description: 'Make target (recoveryimage)'
+        required: true
+        default: 'recoveryimage'
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build-orangefox:
+    name: Build OrangeFox for hotdogb (Nasir)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Maximize Free Disk Space
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet \
+                      /usr/local/lib/android \
+                      /opt/ghc \
+                      /opt/hostedtoolcache/CodeQL \
+                      /usr/local/share/boost \
+                      /usr/local/share/chromium \
+                      /usr/local/.ghcup \
+                      /usr/share/swift \
+                      /usr/local/julia* \
+                      /usr/local/aws* \
+                      /usr/local/google-cloud-sdk || true
+          sudo docker image prune --all --force || true
+          sudo apt-get clean
+          df -h
+
+      - name: Install Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            aria2 bc bison build-essential cpio curl flex g++-multilib gcc-multilib \
+            git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev \
+            liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 \
+            libxml2-utils lzop pngcrush python-is-python3 python3 rsync schedtool \
+            squashfs-tools tar xsltproc xz-utils zip zlib1g-dev zstd
+
+      - name: Checkout Device Tree Repository
+        uses: actions/checkout@v4
+        with:
+          path: device_tree
+
+      - name: Configure Git for Repo Sync
+        run: |
+          git config --global user.name "Nasir"
+          git config --global user.email "nasir@users.noreply.github.com"
+          git config --global color.ui false
+
+      - name: Sync OrangeFox Source (${{ github.event.inputs.fox_branch || '12.1' }})
+        run: |
+          mkdir -p ~/orangefox_sync
+          git clone https://gitlab.com/OrangeFox/sync.git ~/orangefox_sync
+          cd ~/orangefox_sync
+          ./orangefox_sync.sh --branch "${{ github.event.inputs.fox_branch || '12.1' }}" --path ~/fox_build
+          # Remove .repo to free disk space for compilation
+          rm -rf ~/fox_build/.repo
+          df -h
+
+      - name: Install Device Tree & Unpack Prebuilt Kernel/DTB
+        run: |
+          mkdir -p ~/fox_build/device/oneplus/hotdogb
+          rsync -av --exclude='.git' --exclude='.github' "$GITHUB_WORKSPACE/device_tree/" ~/fox_build/device/oneplus/hotdogb/
+          cd ~/fox_build/device/oneplus/hotdogb
+          gunzip -f prebuilt/kernel.gz
+          gunzip -f prebuilt/dtb.gz
+          chmod +x vendorsetup.sh
+          chmod +x recovery/root/system/bin/* || true
+
+      - name: Build OrangeFox Recovery
+        run: |
+          cd ~/fox_build
+          set +e
+          source build/envsetup.sh
+          source device/oneplus/hotdogb/vendorsetup.sh
+          set -e
+
+          export OF_MAINTAINER="Nasir"
+          export FOX_BUILD_DEVICE="hotdogb"
+          export FOX_VERSION="R11.1_1"
+          export FOX_BUILD_TYPE="Unofficial"
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL="C"
+
+          lunch twrp_hotdogb-eng
+          mka adbd "${{ github.event.inputs.build_target || 'recoveryimage' }}" -j$(nproc --all)
+
+      - name: Collect Output Files
+        id: collect
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          OUT_DIR=~/fox_build/out/target/product/hotdogb
+          ls -lh "$OUT_DIR"
+          cp -v "$OUT_DIR"/OrangeFox-*.zip "$GITHUB_WORKSPACE/output/" || true
+          cp -v "$OUT_DIR"/OrangeFox-*.img "$GITHUB_WORKSPACE/output/" || true
+          cp -v "$OUT_DIR"/recovery.img "$GITHUB_WORKSPACE/output/OrangeFox-Nasir-hotdogb-recovery.img" || true
+          ls -lh "$GITHUB_WORKSPACE/output"
+
+      - name: Upload OrangeFox Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeFox-Nasir-OnePlus7T-hotdogb
+          path: output/*
+          retention-days: 30
